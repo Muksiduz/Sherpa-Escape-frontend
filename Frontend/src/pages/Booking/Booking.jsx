@@ -1,14 +1,22 @@
-import React, { useState } from 'react';
-import PageContainer from '../../components/layout/PageContainer';
-import Breadcrumb from '../../components/shared/Breadcrumb';
-import SectionHeader from '../../components/shared/SectionHeader';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Shield, ArrowUpRight } from 'lucide-react';
+import PageHero from '../../components/shared/PageHero';
 import Button from '../../components/common/Button';
 import { packagesData } from '../../data/packagesData';
+import { bookingData } from '../../data/bookingData';
 import { formatCurrency } from '../../utils/formatters';
-import { CheckCircle2, Shield, Calendar, Users, MapPin, CreditCard } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
 
 export const Booking = () => {
-  const [selectedPackageId, setSelectedPackageId] = useState(packagesData[0].id);
+  const [searchParams] = useSearchParams();
+  const { addToast } = useToast();
+
+  const packageParam = searchParams.get('package');
+  const initialPkg =
+    packagesData.find((p) => p.id === packageParam)?.id || packagesData[0].id;
+
+  const [selectedPackageId, setSelectedPackageId] = useState(initialPkg);
   const [travelersCount, setTravelersCount] = useState(1);
   const [startDate, setStartDate] = useState('');
   const [submitted, setSubmitted] = useState(false);
@@ -21,273 +29,393 @@ export const Booking = () => {
     specialRequests: '',
   });
 
-  const currentPackage = packagesData.find((p) => p.id === selectedPackageId) || packagesData[0];
+  useEffect(() => {
+    if (packageParam && packagesData.some((p) => p.id === packageParam)) {
+      setSelectedPackageId(packageParam);
+    }
+  }, [packageParam]);
+
+  const {
+    breadcrumbLabel,
+    hero,
+    steps,
+    submitLabel,
+    summary,
+    confirmation,
+  } = bookingData;
+
+  const currentPackage =
+    packagesData.find((p) => p.id === selectedPackageId) || packagesData[0];
   const totalPrice = currentPackage.price * Number(travelersCount);
 
   const handleSubmit = (e) => {
     e.preventDefault();
     setSubmitted(true);
+    addToast(confirmation.toastMessage, 'success');
+  };
+
+  const toDateInputValue = (dateLabel) => {
+    const parsed = new Date(dateLabel);
+    if (Number.isNaN(parsed.getTime())) return '';
+    return parsed.toISOString().split('T')[0];
   };
 
   return (
-    <div className="bg-slate-50 py-4 sm:py-8">
-      <PageContainer>
-        <Breadcrumb items={[{ name: 'Trip Booking' }]} />
+    <div className="flex flex-col bg-[#080e18] text-white">
+      <PageHero
+        breadcrumbItems={[{ name: breadcrumbLabel }]}
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        subtitle={hero.subtitle}
+        image={hero.image}
+        sideLabel={hero.sideLabel}
+        sideText={hero.sideText}
+      />
 
-        <SectionHeader
-          badge="Expedition Reservation"
-          title="Reserve Your Spot on the Trail"
-          subtitle="Lock in your departure date with no upfront risk. Full refund available up to 45 days prior."
-        />
-
-        {submitted ? (
-          <div className="max-w-2xl mx-auto my-12 bg-white p-8 sm:p-12 rounded-3xl border border-slate-200/80 shadow-md text-center space-y-4">
-            <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto" />
-            <h2 className="text-2xl font-bold text-slate-900">Reservation Request Confirmed!</h2>
-            <p className="text-sm text-slate-600 leading-relaxed">
-              Thank you, <strong className="text-slate-800">{formData.fullName}</strong>. We have received your booking request for{' '}
-              <strong className="text-sky-700">{currentPackage.title}</strong> for {travelersCount} traveler(s).
-            </p>
-            <p className="text-xs text-slate-500">
-              A preliminary itinerary, gear checklist, and invoice details have been dispatched to <strong>{formData.email}</strong>.
-            </p>
-            <div className="pt-4">
-              <Button
-                variant="primary"
-                onClick={() => {
-                  setSubmitted(false);
-                }}
-              >
-                Make Another Reservation
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 my-8">
-            {/* Form */}
-            <div className="lg:col-span-2">
-              <form onSubmit={handleSubmit} className="bg-white p-6 sm:p-10 rounded-3xl border border-slate-200/80 shadow-xs space-y-8">
-                {/* Step 1: Package Selection */}
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold">1</span>
-                    Select Your Travel Package
-                  </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {packagesData.map((pkg) => (
-                      <div
-                        key={pkg.id}
-                        onClick={() => setSelectedPackageId(pkg.id)}
-                        className={`p-4 rounded-2xl border cursor-pointer transition-all ${
-                          selectedPackageId === pkg.id
-                            ? 'border-sky-600 bg-sky-50/50 ring-2 ring-sky-500/20'
-                            : 'border-slate-200 hover:border-slate-300 bg-white'
-                        }`}
-                      >
-                        <div className="flex justify-between items-start">
-                          <span className="text-xs font-bold uppercase tracking-wider text-sky-600">
-                            {pkg.destination}
-                          </span>
-                          <span className="text-sm font-extrabold text-slate-900">
-                            {formatCurrency(pkg.price)}
-                          </span>
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-900 mt-1 line-clamp-1">{pkg.title}</h4>
-                        <span className="text-xs text-slate-500 mt-1 block">{pkg.duration}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Step 2: Trip Parameters */}
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold">2</span>
-                    Date & Group Size
-                  </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Preferred Departure Date *
-                      </label>
-                      <input
-                        type="date"
-                        required
-                        value={startDate}
-                        onChange={(e) => setStartDate(e.target.value)}
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Number of Travelers *
-                      </label>
-                      <select
-                        value={travelersCount}
-                        onChange={(e) => setTravelersCount(Number(e.target.value))}
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
-                      >
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
-                          <option key={num} value={num}>
-                            {num} {num === 1 ? 'Traveler' : 'Travelers'}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Step 3: Traveler Details */}
-                <div>
-                  <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <span className="w-6 h-6 rounded-full bg-sky-100 text-sky-700 flex items-center justify-center text-xs font-bold">3</span>
-                    Lead Traveler Information
-                  </h3>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.fullName}
-                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                        placeholder="John Doe"
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="john@example.com"
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Phone Number *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder="+1 (555) 000-0000"
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Country of Residence
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.country}
-                        onChange={(e) => setFormData({ ...formData, country: e.target.value })}
-                        placeholder="United States, Canada, etc."
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mt-6">
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                      Special Requests / Dietary Requirements
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={formData.specialRequests}
-                      onChange={(e) => setFormData({ ...formData, specialRequests: e.target.value })}
-                      placeholder="Vegetarian meals, sleeping bag rental needed, prior altitude experience, etc."
-                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
-                    />
-                  </div>
-                </div>
-
-                <Button type="submit" variant="primary" size="lg" className="w-full justify-center">
-                  Confirm Reservation Request
+      <section className="py-16 sm:py-24 bg-[#080e18]">
+        <div className="max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-16">
+          {submitted ? (
+            <div className="max-w-2xl mx-auto bg-[#f5f4f0] text-[#18232b] p-10 sm:p-14 border border-white/15 text-center space-y-5">
+              <CheckCircle2 className="w-14 h-14 text-[#398b7a] mx-auto" />
+              <span className="text-[10px] font-semibold uppercase tracking-[0.35em] text-[#398b7a] block">
+                {confirmation.eyebrow}
+              </span>
+              <h2 className="font-display text-3xl sm:text-4xl font-semibold uppercase tracking-tight">
+                {confirmation.heading}
+              </h2>
+              <p className="text-sm sm:text-base text-[#53636a] leading-relaxed">
+                Thank you, <strong className="text-[#18232b]">{formData.fullName}</strong>.
+                We have received your reservation request for{' '}
+                <strong className="text-[#398b7a]">{currentPackage.title}</strong> for{' '}
+                {travelersCount} traveler(s).
+              </p>
+              <p className="text-xs text-[#53636a]">
+                {confirmation.secondaryNote} <strong>{formData.email}</strong>.
+              </p>
+              <div className="pt-4">
+                <Button variant="outlineDark" onClick={() => setSubmitted(false)}>
+                  {confirmation.resetLabel}
                 </Button>
-              </form>
+              </div>
             </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+              {/* Reservation Form */}
+              <div className="lg:col-span-8">
+                <form
+                  onSubmit={handleSubmit}
+                  className="bg-[#f5f4f0] text-[#18232b] p-7 sm:p-12 border border-white/15 space-y-10"
+                >
+                  {/* Step 01: Package Selection */}
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3 pb-3 border-b border-[#18232b]/15">
+                      <span className="font-mono text-xs font-semibold text-[#398b7a]">
+                        {steps.packageSelection.number}
+                      </span>
+                      <h3 className="font-display text-xl sm:text-2xl font-semibold uppercase tracking-tight">
+                        {steps.packageSelection.title}
+                      </h3>
+                    </div>
 
-            {/* Price Summary Sidebar */}
-            <div className="space-y-6">
-              <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs space-y-5 sticky top-28">
-                <h3 className="text-base font-bold text-slate-900 border-b border-slate-100 pb-3">
-                  Reservation Summary
-                </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {packagesData.map((pkg) => {
+                        const isSelected = selectedPackageId === pkg.id;
+                        return (
+                          <button
+                            type="button"
+                            key={pkg.id}
+                            onClick={() => setSelectedPackageId(pkg.id)}
+                            className={`text-left p-5 border transition-all cursor-pointer ${
+                              isSelected
+                                ? 'border-[#18232b] bg-[#18232b] text-white'
+                                : 'border-[#18232b]/15 bg-white text-[#18232b] hover:border-[#398b7a]'
+                            }`}
+                          >
+                            <div className="flex justify-between items-start gap-2">
+                              <span
+                                className={`text-[10px] font-semibold uppercase tracking-[0.22em] ${
+                                  isSelected ? 'text-teal-300' : 'text-[#398b7a]'
+                                }`}
+                              >
+                                {pkg.destination}
+                              </span>
+                              <span className="font-display text-lg font-semibold">
+                                {formatCurrency(pkg.price)}
+                              </span>
+                            </div>
+                            <h4 className="font-display text-base font-semibold uppercase tracking-tight mt-2 line-clamp-1">
+                              {pkg.title}
+                            </h4>
+                            <span
+                              className={`text-xs mt-1 block ${
+                                isSelected ? 'text-white/65' : 'text-[#53636a]'
+                              }`}
+                            >
+                              {pkg.duration}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
 
-                <div className="flex gap-3">
-                  <img
-                    src={currentPackage.image}
-                    alt={currentPackage.title}
-                    className="w-20 h-20 rounded-xl object-cover shrink-0"
-                  />
-                  <div>
-                    <h4 className="text-sm font-bold text-slate-900">{currentPackage.title}</h4>
-                    <span className="text-xs text-sky-600 font-medium block mt-1">
-                      {currentPackage.destination}
+                  {/* Step 02: Date & Team Size */}
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3 pb-3 border-b border-[#18232b]/15">
+                      <span className="font-mono text-xs font-semibold text-[#398b7a]">
+                        {steps.tripParameters.number}
+                      </span>
+                      <h3 className="font-display text-xl sm:text-2xl font-semibold uppercase tracking-tight">
+                        {steps.tripParameters.title}
+                      </h3>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                          {steps.tripParameters.dateLabel}
+                        </label>
+                        <input
+                          type="date"
+                          required
+                          value={startDate}
+                          onChange={(e) => setStartDate(e.target.value)}
+                          className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] focus:outline-none focus:border-[#398b7a] transition-colors"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                          {steps.tripParameters.travelersLabel}
+                        </label>
+                        <select
+                          value={travelersCount}
+                          onChange={(e) => setTravelersCount(Number(e.target.value))}
+                          className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] focus:outline-none focus:border-[#398b7a] transition-colors"
+                        >
+                          {Array.from(
+                            { length: steps.tripParameters.maxTravelers },
+                            (_, idx) => idx + 1
+                          ).map((num) => (
+                            <option key={num} value={num}>
+                              {num} {num === 1 ? 'Traveler' : 'Travelers'}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    {currentPackage.departureDates &&
+                      currentPackage.departureDates.length > 0 && (
+                        <div className="space-y-2">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#53636a] block">
+                            {steps.tripParameters.suggestedDatesLabel}
+                          </span>
+                          <div className="flex flex-wrap gap-2">
+                            {currentPackage.departureDates.map((d, idx) => {
+                              const iso = toDateInputValue(d);
+                              const active = iso && startDate === iso;
+                              return (
+                                <button
+                                  type="button"
+                                  key={idx}
+                                  onClick={() => iso && setStartDate(iso)}
+                                  className={`px-3 py-1.5 text-xs font-mono border transition-colors cursor-pointer ${
+                                    active
+                                      ? 'bg-[#18232b] text-white border-[#18232b]'
+                                      : 'bg-white text-[#18232b] border-[#18232b]/20 hover:border-[#398b7a]'
+                                  }`}
+                                >
+                                  {d}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+
+                  {/* Step 03: Traveler Details */}
+                  <div className="space-y-5">
+                    <div className="flex items-center gap-3 pb-3 border-b border-[#18232b]/15">
+                      <span className="font-mono text-xs font-semibold text-[#398b7a]">
+                        {steps.travelerDetails.number}
+                      </span>
+                      <h3 className="font-display text-xl sm:text-2xl font-semibold uppercase tracking-tight">
+                        {steps.travelerDetails.title}
+                      </h3>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                      <div>
+                        <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                          {steps.travelerDetails.fields.fullName.label}
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={formData.fullName}
+                          onChange={(e) =>
+                            setFormData({ ...formData, fullName: e.target.value })
+                          }
+                          placeholder={steps.travelerDetails.fields.fullName.placeholder}
+                          className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                          {steps.travelerDetails.fields.email.label}
+                        </label>
+                        <input
+                          type="email"
+                          required
+                          value={formData.email}
+                          onChange={(e) =>
+                            setFormData({ ...formData, email: e.target.value })
+                          }
+                          placeholder={steps.travelerDetails.fields.email.placeholder}
+                          className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                          {steps.travelerDetails.fields.phone.label}
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={formData.phone}
+                          onChange={(e) =>
+                            setFormData({ ...formData, phone: e.target.value })
+                          }
+                          placeholder={steps.travelerDetails.fields.phone.placeholder}
+                          className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                          {steps.travelerDetails.fields.country.label}
+                        </label>
+                        <input
+                          type="text"
+                          value={formData.country}
+                          onChange={(e) =>
+                            setFormData({ ...formData, country: e.target.value })
+                          }
+                          placeholder={steps.travelerDetails.fields.country.placeholder}
+                          className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a]"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                        {steps.travelerDetails.fields.specialRequests.label}
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={formData.specialRequests}
+                        onChange={(e) =>
+                          setFormData({ ...formData, specialRequests: e.target.value })
+                        }
+                        placeholder={
+                          steps.travelerDetails.fields.specialRequests.placeholder
+                        }
+                        className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a]"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="group w-full inline-flex items-center justify-center gap-3 px-8 py-4 bg-[#18232b] text-white hover:bg-[#398b7a] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
+                  >
+                    <span>{submitLabel}</span>
+                    <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </button>
+                </form>
+              </div>
+
+              {/* Sticky Price Summary Sidebar */}
+              <div className="lg:col-span-4">
+                <div className="bg-[#101b23] text-white p-7 sm:p-8 border border-white/10 sticky top-28 space-y-6">
+                  <div className="border-b border-white/15 pb-4">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-cyan-300 block mb-1">
+                      {summary.eyebrow}
                     </span>
-                    <span className="text-xs text-slate-400 block">{currentPackage.duration}</span>
+                    <h3 className="font-display text-2xl font-semibold uppercase tracking-tight">
+                      {summary.heading}
+                    </h3>
                   </div>
-                </div>
 
-                <div className="space-y-2 text-xs border-t border-slate-100 pt-4">
-                  <div className="flex justify-between text-slate-600">
-                    <span>Base Price per person:</span>
-                    <span>{formatCurrency(currentPackage.price)}</span>
+                  <div className="flex gap-4 items-center">
+                    <img
+                      src={currentPackage.image}
+                      alt={currentPackage.title}
+                      className="w-20 h-20 object-cover shrink-0 border border-white/15"
+                    />
+                    <div>
+                      <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyan-300 block">
+                        {currentPackage.destination}
+                      </span>
+                      <h4 className="font-display text-base font-semibold uppercase tracking-tight text-white mt-0.5">
+                        {currentPackage.title}
+                      </h4>
+                      <span className="text-xs text-white/55 block mt-0.5">
+                        {currentPackage.duration}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Travelers:</span>
-                    <span>{travelersCount}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Permits & National Park Fees:</span>
-                    <span className="text-emerald-600 font-medium">Included</span>
-                  </div>
-                  <div className="flex justify-between text-slate-600">
-                    <span>Certified Sherpa Guide:</span>
-                    <span className="text-emerald-600 font-medium">Included</span>
-                  </div>
-                </div>
 
-                <div className="border-t border-slate-200 pt-4 flex items-center justify-between">
-                  <div>
-                    <span className="text-xs text-slate-400 block font-medium">Estimated Total</span>
-                    <span className="text-2xl font-extrabold text-slate-900">
+                  <div className="space-y-3 text-xs border-t border-white/10 pt-5">
+                    <div className="flex justify-between text-white/70">
+                      <span>{summary.basePriceLabel}</span>
+                      <span className="font-mono text-white">
+                        {formatCurrency(currentPackage.price)}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-white/70">
+                      <span>{summary.travelersLabel}</span>
+                      <span className="font-mono text-white">{travelersCount}</span>
+                    </div>
+                    <div className="flex justify-between text-white/70">
+                      <span>{summary.permitsLabel}</span>
+                      <span className="text-teal-300 font-semibold">
+                        {summary.permitsValue}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-white/70">
+                      <span>{summary.guideLabel}</span>
+                      <span className="text-teal-300 font-semibold">
+                        {summary.guideValue}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="border-t border-white/15 pt-5">
+                    <span className="text-[10px] uppercase tracking-[0.25em] text-white/50 block">
+                      {summary.totalLabel}
+                    </span>
+                    <span className="font-display text-3xl sm:text-4xl font-semibold text-cyan-300 mt-1 block">
                       {formatCurrency(totalPrice)}
                     </span>
                   </div>
-                </div>
 
-                <div className="bg-sky-50 p-3.5 rounded-xl text-[11px] text-sky-800 flex items-start gap-2">
-                  <Shield className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
-                  <span>
-                    No upfront payment required today. An expedition coordinator will confirm departure dates and process secure payment.
-                  </span>
+                  <div className="bg-[#07111c] border border-cyan-400/25 p-4 text-xs text-white/70 flex items-start gap-3 leading-relaxed">
+                    <Shield className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
+                    <span>{summary.guaranteeNote}</span>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
-        )}
-      </PageContainer>
+          )}
+        </div>
+      </section>
     </div>
   );
 };
 
 export default Booking;
-

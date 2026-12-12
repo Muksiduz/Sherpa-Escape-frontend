@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, Mail, Phone, MapPin, Heart, ArrowRight } from 'lucide-react';
+import { Mail, Phone, MapPin, Heart, ArrowRight } from 'lucide-react';
 import { SITE_NAME, CONTACT_INFO, NAV_LINKS } from '../../utils/constants';
 
 export const Footer = () => {
@@ -12,10 +12,12 @@ export const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-slate-800">
           {/* Brand Info */}
           <div className="lg:col-span-2 space-y-4">
-            <Link to="/" className="flex items-center gap-2.5 text-white">
-              <div className="w-10 h-10 rounded-xl bg-sky-600 flex items-center justify-center shadow-lg shadow-sky-600/30">
-                <Compass className="w-6 h-6 text-white" />
-              </div>
+            <Link to="/" className="group flex items-center gap-2.5 text-white">
+              <img
+                src="/images/logo.png"
+                alt={SITE_NAME}
+                className="w-12 h-12 sm:w-14 sm:h-14 object-contain transition-transform duration-300 group-hover:scale-105"
+              />
               <div>
                 <span className="text-xl font-bold tracking-tight block">
                   {SITE_NAME}

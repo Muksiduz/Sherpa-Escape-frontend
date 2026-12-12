@@ -1,12 +1,27 @@
 import React, { useState } from 'react';
-import PageContainer from '../../components/layout/PageContainer';
-import Breadcrumb from '../../components/shared/Breadcrumb';
-import SectionHeader from '../../components/shared/SectionHeader';
+import {
+  Mail,
+  Phone,
+  MapPin,
+  Clock,
+  Send,
+  CheckCircle2,
+  Compass,
+} from 'lucide-react';
+import PageHero from '../../components/shared/PageHero';
 import Button from '../../components/common/Button';
-import { CONTACT_INFO } from '../../utils/constants';
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle2 } from 'lucide-react';
+import { contactData } from '../../data/contactData';
+import { useToast } from '../../context/ToastContext';
+
+const channelIcons = {
+  address: MapPin,
+  phone: Phone,
+  email: Mail,
+  hours: Clock,
+};
 
 export const Contact = () => {
+  const { addToast } = useToast();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -14,8 +29,9 @@ export const Contact = () => {
     destination: '',
     message: '',
   });
-
   const [submitted, setSubmitted] = useState(false);
+
+  const { breadcrumbLabel, hero, infoSection, form } = contactData;
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -24,98 +40,127 @@ export const Contact = () => {
   const handleSubmit = (e) => {
     e.preventDefault();
     setSubmitted(true);
+    addToast(form.success.toastMessage, 'success');
   };
 
   return (
-    <div className="bg-slate-50 py-4 sm:py-8">
-      <PageContainer>
-        <Breadcrumb items={[{ name: 'Contact Us' }]} />
+    <div className="flex flex-col bg-[#080e18] text-white">
+      <PageHero
+        breadcrumbItems={[{ name: breadcrumbLabel }]}
+        eyebrow={hero.eyebrow}
+        title={hero.title}
+        subtitle={hero.subtitle}
+        image={hero.image}
+        sideLabel={hero.sideLabel}
+        sideText={hero.sideText}
+      />
 
-        <SectionHeader
-          badge="Get in Touch"
-          title="Plan Your Next High-Altitude Journey"
-          subtitle="Our mountain specialists and expedition planners are here to craft your dream adventure."
-        />
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 my-8">
-          {/* Contact Details */}
-          <div className="space-y-6">
-            <div className="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-xs space-y-6">
-              <h3 className="text-lg font-bold text-slate-900">Contact Information</h3>
-              <p className="text-xs text-slate-500 leading-relaxed">
-                Whether you have questions about fitness prep, custom group bookings, or permit requirements, reach out anytime.
-              </p>
-
-              <div className="space-y-4 text-xs text-slate-700">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                    <MapPin className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="font-semibold block text-slate-900">Expedition Office</span>
-                    <span className="text-slate-500">{CONTACT_INFO.address}</span>
-                  </div>
+      {/* Contact Split Section */}
+      <section className="py-16 sm:py-24 bg-[#080e18]">
+        <div className="max-w-[1500px] mx-auto px-6 sm:px-10 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+          {/* Left Column: Info Desk */}
+          <div className="lg:col-span-5 space-y-6">
+            <div className="bg-[#101b23] border border-white/10 p-8 sm:p-10 space-y-8">
+              <div>
+                <div className="flex items-center gap-3 mb-4">
+                  <span className="w-7 h-px bg-teal-300" />
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-teal-300">
+                    {infoSection.eyebrow}
+                  </span>
                 </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                    <Phone className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="font-semibold block text-slate-900">Direct Phone</span>
-                    <span className="text-slate-500">{CONTACT_INFO.phone}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                    <Mail className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="font-semibold block text-slate-900">Email Inquiries</span>
-                    <span className="text-slate-500">{CONTACT_INFO.email}</span>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
-                    <Clock className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <span className="font-semibold block text-slate-900">Operating Hours</span>
-                    <span className="text-slate-500">{CONTACT_INFO.workingHours}</span>
-                  </div>
-                </div>
+                <h2 className="font-display text-3xl font-semibold uppercase tracking-tight">
+                  {infoSection.heading}
+                </h2>
+                <p className="mt-3 text-sm text-white/65 leading-relaxed">
+                  {infoSection.description}
+                </p>
               </div>
+
+              <div className="space-y-5 pt-4 border-t border-white/10">
+                {infoSection.channels.map((channel) => {
+                  const Icon = channelIcons[channel.id] || Compass;
+                  return (
+                    <div key={channel.id} className="flex items-start gap-4">
+                      <div className="w-10 h-10 border border-white/15 bg-black/25 text-teal-300 flex items-center justify-center shrink-0">
+                        <Icon className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-white/45 block">
+                          {channel.label}
+                        </span>
+                        {channel.href ? (
+                          <a
+                            href={channel.href}
+                            className="text-sm text-white hover:text-teal-300 transition-colors mt-0.5 block"
+                          >
+                            {channel.value}
+                          </a>
+                        ) : (
+                          <span className="text-sm text-white/85 mt-0.5 block">
+                            {channel.value}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {infoSection.ethosNote && (
+                <div className="pt-6 border-t border-white/10">
+                  <p className="text-xs text-white/55 italic border-l-2 border-teal-300 pl-4 leading-relaxed">
+                    "{infoSection.ethosNote}"
+                  </p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Form */}
-          <div className="lg:col-span-2">
-            <div className="bg-white p-6 sm:p-10 rounded-2xl border border-slate-200/80 shadow-xs">
+          {/* Right Column: Form on Warm Editorial Stone */}
+          <div className="lg:col-span-7">
+            <div className="bg-[#f5f4f0] text-[#18232b] p-8 sm:p-12 border border-white/10">
               {submitted ? (
-                <div className="text-center py-12 space-y-4">
-                  <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto" />
-                  <h3 className="text-2xl font-bold text-slate-900">Message Received!</h3>
-                  <p className="text-sm text-slate-600 max-w-md mx-auto">
-                    Thank you for contacting Sherpa Travels. One of our expedition coordinators will review your inquiry and get back to you within 24 hours.
+                <div className="text-center py-14 space-y-5 max-w-md mx-auto">
+                  <CheckCircle2 className="w-14 h-14 text-[#398b7a] mx-auto" />
+                  <h3 className="font-display text-3xl font-semibold uppercase tracking-tight text-[#18232b]">
+                    {form.success.heading}
+                  </h3>
+                  <p className="text-sm text-[#53636a] leading-relaxed">
+                    {form.success.description}
                   </p>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setSubmitted(false);
-                      setFormData({ name: '', email: '', phone: '', destination: '', message: '' });
-                    }}
-                  >
-                    Send Another Message
-                  </Button>
+                  <div className="pt-2">
+                    <Button
+                      variant="outlineDark"
+                      onClick={() => {
+                        setSubmitted(false);
+                        setFormData({
+                          name: '',
+                          email: '',
+                          phone: '',
+                          destination: '',
+                          message: '',
+                        });
+                      }}
+                    >
+                      {form.success.resetLabel}
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  <div className="pb-4 border-b border-[#18232b]/15">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.3em] text-[#398b7a] block mb-2">
+                      {form.eyebrow}
+                    </span>
+                    <h3 className="font-display text-2xl sm:text-3xl font-semibold uppercase tracking-tight text-[#18232b]">
+                      {form.heading}
+                    </h3>
+                  </div>
+
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Your Full Name *
+                      <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                        {form.fields.name.label}
                       </label>
                       <input
                         type="text"
@@ -123,14 +168,14 @@ export const Contact = () => {
                         required
                         value={formData.name}
                         onChange={handleChange}
-                        placeholder="John Doe"
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
+                        placeholder={form.fields.name.placeholder}
+                        className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a] transition-colors"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Email Address *
+                      <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                        {form.fields.email.label}
                       </label>
                       <input
                         type="email"
@@ -138,45 +183,45 @@ export const Contact = () => {
                         required
                         value={formData.email}
                         onChange={handleChange}
-                        placeholder="john@example.com"
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
+                        placeholder={form.fields.email.placeholder}
+                        className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a] transition-colors"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Phone Number
+                      <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                        {form.fields.phone.label}
                       </label>
                       <input
                         type="tel"
                         name="phone"
                         value={formData.phone}
                         onChange={handleChange}
-                        placeholder="+1 (555) 000-0000"
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
+                        placeholder={form.fields.phone.placeholder}
+                        className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a] transition-colors"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                        Destination of Interest
+                      <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                        {form.fields.destination.label}
                       </label>
                       <input
                         type="text"
                         name="destination"
                         value={formData.destination}
                         onChange={handleChange}
-                        placeholder="e.g. Everest, Swiss Alps, Iceland"
-                        className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
+                        placeholder={form.fields.destination.placeholder}
+                        className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a] transition-colors"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-                      Tell Us About Your Plans & Questions *
+                    <label className="block text-[10px] font-semibold text-[#53636a] uppercase tracking-[0.2em] mb-2">
+                      {form.fields.message.label}
                     </label>
                     <textarea
                       name="message"
@@ -184,23 +229,26 @@ export const Contact = () => {
                       required
                       value={formData.message}
                       onChange={handleChange}
-                      placeholder="Estimated travel window, party size, fitness level, or specific requirements..."
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:border-sky-500 transition-colors"
+                      placeholder={form.fields.message.placeholder}
+                      className="w-full px-4 py-3 bg-white border border-[#18232b]/20 text-sm text-[#18232b] placeholder-[#53636a]/50 focus:outline-none focus:border-[#398b7a] transition-colors"
                     />
                   </div>
 
-                  <Button type="submit" variant="primary" size="lg" icon={Send} className="w-full sm:w-auto">
-                    Send Inquiry
-                  </Button>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-3 px-8 py-4 bg-[#18232b] text-white hover:bg-[#398b7a] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer w-full sm:w-auto"
+                  >
+                    <Send className="w-4 h-4" />
+                    <span>{form.submitLabel}</span>
+                  </button>
                 </form>
               )}
             </div>
           </div>
         </div>
-      </PageContainer>
+      </section>
     </div>
   );
 };
 
 export default Contact;
-

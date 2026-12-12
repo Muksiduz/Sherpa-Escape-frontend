@@ -9,14 +9,18 @@ export const MainLayout = () => {
   const isHomePage = location.pathname === '/';
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-50 text-slate-800">
+    <div
+      className={`flex flex-col min-h-screen ${
+        isHomePage ? 'bg-slate-50 text-slate-800' : 'bg-[#07111c] text-white'
+      }`}
+    >
       <ScrollToTop />
       <Navbar />
-      {/* 
-        On Homepage: Keep exact original padding.
-        On Internal Pages: Provide ample top clearance so fixed navbar never obscures breadcrumbs or headings.
+      {/*
+        On Homepage: Keep exact original padding and light canvas wrapper.
+        On Internal Pages: Seamless dark navy canvas matching the fixed navbar.
       */}
-      <main className={`flex-grow ${isHomePage ? 'pt-20' : 'pt-24 sm:pt-28'}`}>
+      <main className={`flex-grow ${isHomePage ? 'pt-20' : 'pt-20 sm:pt-24'}`}>
         <Outlet />
       </main>
       <Footer />

@@ -1,6 +1,4 @@
 import React from 'react';
-import PageContainer from '../../components/layout/PageContainer';
-import Breadcrumb from '../../components/shared/Breadcrumb';
 import { aboutData } from '../../data/aboutData';
 
 // Modular About Components
@@ -13,28 +11,24 @@ import MoreThanQualifications from '../../components/about/MoreThanQualification
 
 export const About = () => {
   return (
-    <div className="bg-slate-50 py-4 sm:py-8">
-      <PageContainer>
-        <Breadcrumb items={[{ name: 'About Us' }]} />
+    <div className="flex flex-col bg-[#07111c]">
+      {/* A. Page Introduction */}
+      <AboutHero data={aboutData.introduction} />
 
-        {/* A. Page Introduction */}
-        <AboutHero data={aboutData.introduction} />
+      {/* B. Our Experience */}
+      <OurExperience data={aboutData.experience} />
 
-        {/* B. Our Experience */}
-        <OurExperience data={aboutData.experience} />
+      {/* C. Qualified to Lead */}
+      <Qualifications data={aboutData.qualifiedToLead} />
 
-        {/* C. Qualified to Lead */}
-        <Qualifications data={aboutData.qualifiedToLead} />
+      {/* D. The People Behind the Name */}
+      <PeopleBehindName data={aboutData.peopleBehindName} />
 
-        {/* D. The People Behind the Name */}
-        <PeopleBehindName data={aboutData.peopleBehindName} />
+      {/* E. Our Team */}
+      <TeamSection data={aboutData.team} />
 
-        {/* E. Our Team */}
-        <TeamSection data={aboutData.team} />
-
-        {/* F. More Than Qualifications */}
-        <MoreThanQualifications data={aboutData.moreThanQualifications} />
-      </PageContainer>
+      {/* F. More Than Qualifications */}
+      <MoreThanQualifications data={aboutData.moreThanQualifications} />
     </div>
   );
 };
